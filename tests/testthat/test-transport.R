@@ -207,6 +207,35 @@ test_that("an AS without its type is read, and one whose type is null or not a s
     }
 })
 
+test_that("an answer without is_vpn is read by every call, and a null is_vpn is a retried server_error", {
+    # A free key's answer past its organization's full answers for the day: the basics, no is_vpn.
+    basics <- list(ip = "146.70.116.130", is_relay = FALSE, is_tor = FALSE, trial_expired = TRUE)
+    for (call in c("lookup", "my_ip", "lookup_batch")) {
+        script(if (call == "lookup_batch") {
+            list(status = 200, body = list(results = list(`146.70.116.130` = basics),
+                errors = structure(list(), names = character(0))))
+        } else {
+            list(status = 200, body = basics)
+        })
+        client <- test_client(cache_size = 0)
+        result <- switch(call,
+            lookup = client$lookup("146.70.116.130"),
+            my_ip = client$my_ip(),
+            lookup_batch = client$lookup_batch("146.70.116.130")[["146.70.116.130"]])
+        expect_identical(result, basics, label = call)
+        expect_false("is_vpn" %in% names(result), label = call)
+        expect_length(served(), 1)
+    }
+
+    served_basics <- basics
+    served_basics["is_vpn"] <- list(NULL)
+    script(list(status = 200, body = served_basics))
+    e <- caught(test_client(cache_size = 0)$lookup("146.70.116.130"))
+    expect_s3_class(e, "vpndetection_server_error")
+    expect_identical(e$status, 200L)
+    expect_length(served(), 3)
+})
+
 test_that("a 4xx whose body is not the API's is classified by its status and sent once", {
     for (case in list(list(401, "unauthorized"), list(403, "forbidden"), list(429, "quota_exceeded"),
         list(400, "bad_request"))) {

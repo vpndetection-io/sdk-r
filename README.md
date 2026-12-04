@@ -23,7 +23,7 @@ answer$is_vpn
 answer$vpn$provider
 ```
 
-Lookups need no API key to try: the free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field, and the basics with no cap; a free key's answer past those has no `is_vpn`. The Data plan answers every field on every lookup. Get a key at [app.vpndetection.io](https://app.vpndetection.io).
+Start with a free API key, no card needed: create one at [app.vpndetection.io](https://app.vpndetection.io). A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level `location` and `asn` without its `type`. Past the quota, each lookup raises a `quota_exceeded` error until the quota resets. The Data plan answers every field, the VPN's provider among them.
 
 The answer is the API's JSON as a list. A member your plan does not include is absent, never `FALSE`. Reserved and private addresses are answered locally, with `is_bogon` set to `TRUE`, and never sent.
 

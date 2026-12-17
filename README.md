@@ -23,7 +23,7 @@ answer$is_vpn
 answer$vpn$provider
 ```
 
-Start with a free API key, no card needed: create one at [app.vpndetection.io](https://app.vpndetection.io). A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level `location` and `asn` without its `type`. Past the quota, each lookup raises a `quota_exceeded` error until the quota resets. The Data plan answers every field, the VPN's provider among them.
+Start with a free API key, no card needed: create one at [app.vpndetection.io](https://app.vpndetection.io). A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level `location` and `asn` without its `type`. Past the quota, each lookup raises a `quota_exceeded` error until the quota resets. A paid plan answers more fields, the VPN's provider among them, at the volume you need ([pricing](https://vpndetection.io/pricing)).
 
 The answer is the API's JSON as a list. A member your plan does not include is absent, never `FALSE`. Reserved and private addresses are answered locally, with `is_bogon` set to `TRUE`, and never sent.
 

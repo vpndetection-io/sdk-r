@@ -1,9 +1,9 @@
-# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/) VPNDetection R Client Library
+# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r) VPNDetection R Client Library
 
 [![CRAN](https://www.r-pkg.org/badges/version/vpndetection)](https://cran.r-project.org/package=vpndetection)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/vpndetection-io/sdk-r/blob/main/LICENSE.md)
 
-The official R client for the [VPNDetection](https://vpndetection.io) API: whether an IP address is a VPN, a proxy, a Tor node, a hosting provider, a CDN or a relay.
+The official R client for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r) API: whether an IP address is a VPN, a proxy, a Tor node, a hosting provider, a CDN or a relay.
 
 ## Getting Started
 
@@ -23,7 +23,7 @@ answer$is_vpn
 answer$vpn$provider
 ```
 
-Start with a free API key, no card needed: create one at [app.vpndetection.io](https://app.vpndetection.io). A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level `location` and `asn` without its `type`. Past the quota, each lookup raises a `quota_exceeded` error until the quota resets. A paid plan answers more fields, the VPN's provider among them, at the volume you need ([pricing](https://vpndetection.io/pricing)).
+Start with a free API key, no card needed: create one at [app.vpndetection.io](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r). A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, country-level `location` and `asn` without its `type`. Past the quota, each lookup raises a `quota_exceeded` error until the quota resets. A paid plan answers more fields, the VPN's provider among them, at the volume you need ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r)).
 
 The answer is the API's JSON as a list. A member your plan does not include is absent, never `FALSE`. Reserved and private addresses are answered locally, with `is_bogon` set to `TRUE`, and never sent.
 
@@ -61,7 +61,7 @@ tryCatch(client$lookup("8.8.8.8"), vpndetection_error = function(e) {
 
 ## Documentation
 
-The API reference is at [docs.vpndetection.io](https://docs.vpndetection.io), and `?vpndetection_client` documents every option.
+The API reference is at [docs.vpndetection.io](https://docs.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r), and `?vpndetection_client` documents every option.
 
 ## Other Libraries
 
@@ -71,7 +71,7 @@ There are official VPNDetection client libraries available for many languages in
 
 VPN Detection API: Accurate anonymity detection identifying VPNs, residential proxies, hosting servers, Tor nodes, CDNs, relays and more.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-r)
 
 ## License
 

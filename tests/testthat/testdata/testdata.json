@@ -251,6 +251,86 @@
       "why": "first address past 192.0.2.0/24; a mask one bit too wide claims it"
     },
     {
+      "ip": "fe80::1%eth0",
+      "expect": true,
+      "why": "link-local with its zone, as a peer on a local interface arrives: the zone names the interface and is no part of the address"
+    },
+    {
+      "ip": "::1%lo",
+      "expect": true,
+      "why": "loopback with its zone"
+    },
+    {
+      "ip": "fe80::1%12",
+      "expect": true,
+      "why": "a zone written as the interface's index, as Windows writes it"
+    },
+    {
+      "ip": "::ffff:10.0.0.1%eth0",
+      "expect": true,
+      "why": "the zone is dropped first, then the mapped address is judged as the 10.0.0.1 it carries"
+    },
+    {
+      "ip": "2606:4700:4700::1111%eth0",
+      "expect": false,
+      "why": "a public address stays public with a zone, so a zone alone makes no bogon"
+    },
+    {
+      "ip": "10.0.0.1%eth0",
+      "expect": false,
+      "why": "IPv4 has no zones (RFC 4007), so this is no address and no bogon"
+    },
+    {
+      "ip": "0x0a.0.0.1",
+      "expect": false,
+      "why": "a hexadecimal octet is no address"
+    },
+    {
+      "ip": "1e1.0.0.1",
+      "expect": false,
+      "why": "an exponent is no octet"
+    },
+    {
+      "ip": " 10.0.0.1",
+      "expect": false,
+      "why": "a space before the address is no part of one"
+    },
+    {
+      "ip": "10.0.0.1\n",
+      "expect": false,
+      "why": "nor is a newline after it"
+    },
+    {
+      "ip": "::1:",
+      "expect": false,
+      "why": "a colon left over at the end is no address"
+    },
+    {
+      "ip": ":1::2",
+      "expect": false,
+      "why": "nor is one at the start"
+    },
+    {
+      "ip": "10.1",
+      "expect": false,
+      "why": "two octets are no address"
+    },
+    {
+      "ip": "9009",
+      "expect": false,
+      "why": "a bare number is no address"
+    },
+    {
+      "ip": "1.2.3",
+      "expect": false,
+      "why": "three octets are no address"
+    },
+    {
+      "ip": "10.0.0.01e0",
+      "expect": false,
+      "why": "nor is an octet written with an exponent"
+    },
+    {
       "ip": "0.255.255.255",
       "expect": true,
       "why": "last address of 0.0.0.0/8"
@@ -1430,6 +1510,35 @@
       "why": "IPv4-compatible, not mapped: stays IPv6 and inside ::/96"
     }
   ],
+  "ipv6Spellings": [
+    {
+      "carries": "2606:4700:4700::1111",
+      "ips": [
+        "2606:4700:4700::1111",
+        "2606:4700:4700:0:0:0:0:1111",
+        "2606:4700:4700:0000:0000:0000:0000:1111",
+        "2606:4700:4700:0:0::1111"
+      ],
+      "why": "zero groups written out, padded or partly compressed: one address, so one cache entry and one request"
+    },
+    {
+      "carries": "2a00:1450::1",
+      "ips": [
+        "2A00:1450::1",
+        "2a00:1450:0:0:0:0:0:1",
+        "2a00:1450::0001"
+      ],
+      "why": "uppercase hex and a padded group: hex is case-blind, so uppercase is the same address"
+    },
+    {
+      "carries": "2001:4860:4801:10::1",
+      "ips": [
+        "2001:4860:4801:0010:0000:0000:0000:0001",
+        "2001:4860:4801:10::1"
+      ],
+      "why": "the fully padded form a proxy header can carry, and its compressed form"
+    }
+  ],
   "bogonResponse": {
     "why": "A bogon is answered locally in the full shape. Every flag is present and false, every detail object is present and empty, web is an empty list, location, asn, company and abuse carry every key empty or zero as the API answers a bogon (asn 0, latitude 0, strings empty, validated false), hostname is an empty string, and is_bogon is true, as the API answers reserved space; the SDK computes it rather than asking.",
     "flagsFalse": [
@@ -1442,6 +1551,7 @@
       "is_resproxy",
       "is_dcproxy",
       "is_mobproxy",
+      "is_ispproxy",
       "is_pubproxy",
       "is_anycast",
       "is_carrier",
@@ -1462,6 +1572,7 @@
       "resproxy",
       "dcproxy",
       "mobproxy",
+      "ispproxy",
       "pubproxy",
       "carrier",
       "satellite",
@@ -1543,6 +1654,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "vpn",
           "hosting",
           "relay",
@@ -1551,9 +1663,9 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "is_pubproxy",
-          "pubproxy",
-          "trial_expired"
+          "pubproxy"
         ]
       }
     },
@@ -1585,6 +1697,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "hosting",
           "relay",
           "tor",
@@ -1592,6 +1705,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "is_pubproxy",
           "pubproxy"
         ],
@@ -1634,9 +1748,11 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "is_pubproxy",
           "pubproxy"
         ],
@@ -1655,7 +1771,7 @@
     },
     {
       "name": "max-full-shape",
-      "why": "Max adds confidence and method on vpn, plus the three proxy families and the public proxy detail. A served answer carries is_bogon, and a detail with a provider carries provider_name, the catalog's name beside its ID. A paid key's answer carries cap_reached, false while the answer has every field.",
+      "why": "Max adds confidence on vpn, plus the three proxy families and the public proxy detail. A served answer carries is_bogon, and a detail with a provider carries provider_name, the catalog's name beside its ID. A paid key's answer carries cap_reached, false while the answer has every field.",
       "status": 200,
       "body": {
         "ip": "45.83.91.1",
@@ -1668,13 +1784,13 @@
         "is_resproxy": false,
         "is_dcproxy": true,
         "is_mobproxy": false,
+        "is_ispproxy": true,
         "is_pubproxy": true,
         "vpn": {
           "provider": "mullvad",
           "provider_name": "Mullvad",
           "last_seen": "2026-09-02",
-          "confidence": "high",
-          "method": "scan"
+          "confidence": "high"
         },
         "hosting": {
           "provider": "m247",
@@ -1696,6 +1812,13 @@
           "providers_num": 2
         },
         "mobproxy": {},
+        "ispproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-08-11",
+          "last_seen": "2026-09-02",
+          "confidence": "medium"
+        },
         "pubproxy": {
           "entry": true,
           "exit": true,
@@ -1716,6 +1839,7 @@
         "present": {
           "is_vpn": true,
           "is_dcproxy": true,
+          "is_ispproxy": true,
           "is_resproxy": false,
           "is_pubproxy": true,
           "cap_reached": false
@@ -1725,8 +1849,7 @@
           "provider": "mullvad",
           "provider_name": "Mullvad",
           "last_seen": "2026-09-02",
-          "confidence": "high",
-          "method": "scan"
+          "confidence": "high"
         },
         "hosting": {
           "provider": "m247",
@@ -1742,6 +1865,13 @@
           "hits": 42,
           "hits_days_pct": 63,
           "providers_num": 2
+        },
+        "ispproxy": {
+          "provider": "brightdata",
+          "provider_name": "Bright Data",
+          "first_seen": "2026-08-11",
+          "last_seen": "2026-09-02",
+          "confidence": "medium"
         },
         "pubproxy": {
           "entry": true,
@@ -1797,6 +1927,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "vpn": {},
         "hosting": {},
@@ -1806,6 +1937,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {}
       },
       "expect": {
@@ -1820,11 +1952,10 @@
           "is_resproxy": false,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "is_pubproxy": false
         },
-        "absent": [
-          "trial_expired"
-        ],
+        "absent": [],
         "emptyPresent": [
           "vpn",
           "hosting",
@@ -1834,6 +1965,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy"
         ]
       }
@@ -1884,6 +2016,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "is_pubproxy",
           "vpn",
           "hosting",
@@ -1891,8 +2024,8 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
-          "pubproxy",
-          "trial_expired"
+          "ispproxy",
+          "pubproxy"
         ],
         "emptyPresent": [
           "relay",
@@ -1934,6 +2067,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "relay": {},
         "tor": {},
@@ -1971,6 +2105,7 @@
           "is_resproxy": false,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "is_pubproxy": false
         },
         "absent": [
@@ -1980,6 +2115,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy"
         ],
         "emptyPresent": [
@@ -2011,7 +2147,7 @@
     },
     {
       "name": "free-key-full-answer",
-      "why": "A free-plan key within its organization's full answers for the day: every field, as a paid plan answers it, and trial_expired false. trial_expired maps on presence like any flag.",
+      "why": "A free-plan key within its organization's full answers for the day: every field, as a paid plan answers it, and cap_reached false. Nothing raises.",
       "status": 200,
       "body": {
         "ip": "146.70.116.130",
@@ -2023,6 +2159,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "vpn": {
           "provider": "mullvad",
@@ -2040,6 +2177,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {},
         "location": {
           "continent": "EU",
@@ -2062,7 +2200,7 @@
           "country": "US",
           "rpki_status": "valid"
         },
-        "trial_expired": false
+        "cap_reached": false
       },
       "expect": {
         "ip": "146.70.116.130",
@@ -2076,8 +2214,9 @@
           "is_resproxy": false,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "is_pubproxy": false,
-          "trial_expired": false
+          "cap_reached": false
         },
         "emptyPresent": [
           "relay",
@@ -2086,6 +2225,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy"
         ],
         "vpn": {
@@ -2118,7 +2258,7 @@
     },
     {
       "name": "free-key-basics",
-      "why": "A free-plan key past its organization's full answers for the day: the basics, with no is_vpn and no AS type, and trial_expired true. What the day no longer answers is absent, never false. A binding whose public is_vpn is a plain boolean reads it false here and keeps it among the members the wire left out, as it keeps asn.type, so a condition on it is a plan gap.",
+      "why": "A free-plan key past its organization's full answers for the day: the basics, with no is_vpn and no AS type, and cap_reached true. The call raises quota_exceeded, not retryable, status 200, and the error's result is this answer. What the day no longer answers is absent, never false: is_vpn and asn.type read as the language's absence (heldAbsent), never false or an empty string.",
       "status": 200,
       "body": {
         "ip": "146.70.116.130",
@@ -2146,7 +2286,7 @@
           "country": "US",
           "rpki_status": "valid"
         },
-        "trial_expired": true
+        "cap_reached": true
       },
       "expect": {
         "ip": "146.70.116.130",
@@ -2154,7 +2294,7 @@
         "present": {
           "is_relay": false,
           "is_tor": false,
-          "trial_expired": true
+          "cap_reached": true
         },
         "absent": [
           "is_vpn",
@@ -2163,6 +2303,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "is_pubproxy",
           "vpn",
           "hosting",
@@ -2170,6 +2311,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy"
         ],
         "emptyPresent": [
@@ -2195,16 +2337,24 @@
           "prefix": "146.70.116.0/24",
           "country": "US",
           "rpki_status": "valid"
-        }
+        },
+        "raises": {
+          "kind": "quota_exceeded",
+          "retryable": false,
+          "status": 200
+        },
+        "heldAbsent": [
+          "is_vpn",
+          "asn.type"
+        ]
       }
     },
     {
       "name": "cap-reached-answer",
-      "why": "A paid-plan key past its organization's overage cap: the basics and is_vpn, not billed, and cap_reached true. What the cap no longer answers is absent, never false.",
+      "why": "A paid-plan key past its quota with overage off, or past its overage cap: the basics, not billed, with no is_vpn and no AS type, and cap_reached true. The call raises quota_exceeded, not retryable, status 200, carrying this answer as its result. What the cap no longer answers is absent, never false.",
       "status": 200,
       "body": {
         "ip": "146.70.116.130",
-        "is_vpn": true,
         "is_relay": false,
         "is_tor": false,
         "relay": {},
@@ -2236,17 +2386,18 @@
         "ip": "146.70.116.130",
         "isBogon": false,
         "present": {
-          "is_vpn": true,
           "is_relay": false,
           "is_tor": false,
           "cap_reached": true
         },
         "absent": [
+          "is_vpn",
           "is_hosting",
           "is_cdn",
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "is_pubproxy",
           "vpn",
           "hosting",
@@ -2254,6 +2405,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy"
         ],
         "emptyPresent": [
@@ -2279,7 +2431,16 @@
           "prefix": "146.70.116.0/24",
           "country": "US",
           "rpki_status": "valid"
-        }
+        },
+        "raises": {
+          "kind": "quota_exceeded",
+          "retryable": false,
+          "status": 200
+        },
+        "heldAbsent": [
+          "is_vpn",
+          "asn.type"
+        ]
       }
     },
     {
@@ -2333,6 +2494,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "is_pubproxy",
           "is_carrier",
           "is_satellite",
@@ -2347,6 +2509,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy",
           "carrier",
           "satellite",
@@ -2402,6 +2565,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "is_anycast": true,
         "is_carrier": false,
@@ -2420,6 +2584,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {},
         "carrier": {},
         "satellite": {},
@@ -2533,9 +2698,7 @@
           "is_bittorrent": false,
           "cap_reached": false
         },
-        "absent": [
-          "trial_expired"
-        ],
+        "absent": [],
         "emptyPresent": [
           "carrier",
           "satellite",
@@ -2652,6 +2815,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "is_anycast": false,
         "is_carrier": true,
@@ -2670,6 +2834,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {},
         "carrier": {
           "name": "T-Mobile US",
@@ -2885,6 +3050,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "is_anycast": false,
         "is_carrier": false,
@@ -2903,6 +3069,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {},
         "carrier": {},
         "satellite": {
@@ -3098,6 +3265,7 @@
           "is_resproxy",
           "is_dcproxy",
           "is_mobproxy",
+          "is_ispproxy",
           "is_pubproxy",
           "is_carrier",
           "is_satellite",
@@ -3112,6 +3280,7 @@
           "resproxy",
           "dcproxy",
           "mobproxy",
+          "ispproxy",
           "pubproxy",
           "carrier",
           "satellite",
@@ -3167,6 +3336,7 @@
         "is_resproxy": false,
         "is_dcproxy": false,
         "is_mobproxy": false,
+        "is_ispproxy": false,
         "is_pubproxy": false,
         "is_anycast": false,
         "is_carrier": false,
@@ -3204,6 +3374,7 @@
         "resproxy": {},
         "dcproxy": {},
         "mobproxy": {},
+        "ispproxy": {},
         "pubproxy": {},
         "carrier": {},
         "satellite": {},
@@ -3427,11 +3598,11 @@
     },
     {
       "name": "keyless-day-spent-is-not-retryable",
-      "why": "No Retry-After. A lookup with no key past its address's lookups for the day: a spent allowance, which a free API key answers past, so it is sent once and reaches the caller as quota_exceeded with the API's message.",
+      "why": "No Retry-After. A lookup with no key past its address's quota, which a free API key answers past, so it is sent once and reaches the caller as quota_exceeded with the API's message.",
       "status": 429,
       "headers": {},
       "body": {
-        "error": "lookups without an API key are used up for today; a free key answers on: https://app.vpndetection.io/auth/signup"
+        "error": "this address's quota without an API key is used until it resets; a free key answers on: https://app.vpndetection.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
       },
       "expect": {
         "kind": "quota_exceeded",
@@ -3448,6 +3619,21 @@
       "expect": {
         "kind": "server_error",
         "retryable": true
+      }
+    },
+    {
+      "name": "empty-error-falls-back-to-rc",
+      "why": "An error body whose error is empty says nothing, so the rc beside it is the message: an empty string never blanks the reason a caller reads.",
+      "status": 403,
+      "headers": {},
+      "body": {
+        "error": "",
+        "rc": "NOT_LICENSED"
+      },
+      "expect": {
+        "kind": "forbidden",
+        "retryable": false,
+        "message": "NOT_LICENSED"
       }
     }
   ],
@@ -4523,7 +4709,7 @@
     },
     {
       "name": "uncapped-input-is-chunked",
-      "why": "A call takes any number of addresses (contract.md, decided 2026-09-16): 2,500 is three POST /batch requests of at most 1000, never a refusal, and every address is answered exactly once. chunks-of-one-thousand pins the boundary; this pins the absence of a cap.",
+      "why": "A call takes any number of addresses (decided 2026-09-16): 2,500 is three POST /batch requests of at most 1000, never a refusal, and every address is answered exactly once. chunks-of-one-thousand pins the boundary; this pins the absence of a cap.",
       "input": [
         "9.0.0.1",
         "9.0.0.2",
@@ -7033,7 +7219,7 @@
     },
     {
       "name": "an-entry-error-is-classified-by-its-status",
-      "why": "A per-entry failure arrives as {status, error} with no headers, so a 429 there is always a spent allowance (never a throttle, which refuses the whole call with Retry-After) and a 500 is a server error. Neither is retried per entry; the whole call's retry rule is unchanged.",
+      "why": "A per-entry failure arrives as {status, error} with no headers, so a 429 there is always a spent quota (never a throttle, which refuses the whole call with Retry-After) and a 500 is a server error. Neither is retried per entry; the whole call's retry rule is unchanged.",
       "input": [
         "1.1.1.1",
         "8.8.8.8",
@@ -7055,10 +7241,175 @@
         },
         "httpRequests": 1
       }
+    },
+    {
+      "name": "a-capped-entry-is-that-entrys-error",
+      "why": "An entry answered with cap_reached true is that entry's error, quota_exceeded, not retryable, status 200, carrying the entry's answer as its result, exactly as a failing address's value is its error. The other entries are answered and the batch itself returns; nothing is retried.",
+      "input": [
+        "146.70.116.130",
+        "1.1.1.1"
+      ],
+      "served": {
+        "146.70.116.130": {
+          "ip": "146.70.116.130",
+          "is_relay": false,
+          "is_tor": false,
+          "relay": {},
+          "tor": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "prefix": "146.70.116.0/24",
+            "country": "US",
+            "rpki_status": "valid"
+          },
+          "cap_reached": true
+        },
+        "1.1.1.1": {
+          "ip": "1.1.1.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": false,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "is_pubproxy": false,
+          "vpn": {
+            "provider": "mullvad",
+            "last_seen": "2026-09-02",
+            "confidence": "high"
+          },
+          "hosting": {
+            "provider": "m247",
+            "confidence": "high",
+            "last_seen": "2026-09-02"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {},
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {},
+          "pubproxy": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "type": "hosting",
+            "prefix": "146.70.116.0/24",
+            "country": "US",
+            "rpki_status": "valid"
+          },
+          "cap_reached": false
+        }
+      },
+      "expect": {
+        "keys": [
+          "146.70.116.130",
+          "1.1.1.1"
+        ],
+        "errorKeys": [
+          "146.70.116.130"
+        ],
+        "errorKinds": {
+          "146.70.116.130": "quota_exceeded"
+        },
+        "errorRetryable": {
+          "146.70.116.130": false
+        },
+        "errorStatus": {
+          "146.70.116.130": 200
+        },
+        "errorResultIp": {
+          "146.70.116.130": "146.70.116.130"
+        },
+        "httpRequests": 1
+      }
+    },
+    {
+      "name": "a-capped-answer-raises-again-from-cache",
+      "why": "The cache holds a capped answer at most 60 seconds, as before, and every hit raises again: the second lookup of the address within the minute sends no request and raises quota_exceeded with the cached answer as its result. A batch entry served from cache is that entry's error the same way. Only cap_reached shortens the cache; a full answer keeps the configured TTL.",
+      "input": [
+        "146.70.116.130"
+      ],
+      "served": {
+        "146.70.116.130": {
+          "ip": "146.70.116.130",
+          "is_relay": false,
+          "is_tor": false,
+          "relay": {},
+          "tor": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "prefix": "146.70.116.0/24",
+            "country": "US",
+            "rpki_status": "valid"
+          },
+          "cap_reached": true
+        }
+      },
+      "repeat": 2,
+      "expect": {
+        "keys": [
+          "146.70.116.130"
+        ],
+        "errorKeys": [
+          "146.70.116.130"
+        ],
+        "errorKinds": {
+          "146.70.116.130": "quota_exceeded"
+        },
+        "httpRequests": 1,
+        "everyCallRaises": true,
+        "maxTtlSeconds": 60
+      }
     }
   ],
   "middleware": {
-    "why": "The framework middleware contract: how a block condition is evaluated, and which conditions must be refused outright. Field names are the WIRE names; each SDK maps them to its own idiom exactly as it maps a response.",
+    "why": "The framework middleware contract: how a block condition is evaluated, and which conditions must be refused outright. Field names are the WIRE names; each SDK maps them to its own idiom exactly as it maps a response. A missing member is a top-level one, or a paid one inside an object every plan gets, by its path (location.city); nothing inside an empty object is missing.",
     "conditions": [
       {
         "name": "flag-true-matches",
@@ -7073,10 +7424,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7096,7 +7447,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true
@@ -7119,6 +7471,7 @@
           "is_resproxy": false,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {},
           "hosting": {},
           "relay": {},
@@ -7126,7 +7479,8 @@
           "cdn": {},
           "resproxy": {},
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true
@@ -7166,10 +7520,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7189,7 +7543,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true,
@@ -7215,10 +7570,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7238,7 +7593,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "vpn": {
@@ -7263,10 +7619,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7286,7 +7642,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "vpn": {
@@ -7311,10 +7668,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7334,7 +7691,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true,
@@ -7358,10 +7716,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7381,7 +7739,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true,
@@ -7405,10 +7764,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7428,7 +7787,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": [
           {
@@ -7458,10 +7818,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7481,7 +7841,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": [
           {
@@ -7511,10 +7872,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7534,7 +7895,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "vpn": {
@@ -7562,10 +7924,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7585,7 +7947,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "vpn": {
@@ -7612,10 +7975,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7635,7 +7998,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7662,10 +8026,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7685,7 +8049,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7712,10 +8077,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7735,7 +8100,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7763,10 +8129,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7786,7 +8152,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7813,10 +8180,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7836,7 +8203,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7863,10 +8231,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7886,7 +8254,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7913,10 +8282,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7936,7 +8305,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -7963,10 +8333,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -7986,7 +8356,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "resproxy": {
@@ -8076,10 +8447,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8099,7 +8470,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true,
@@ -8123,10 +8495,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8146,7 +8518,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "is_vpn": true,
@@ -8170,10 +8543,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8193,7 +8566,8 @@
             "providers_num": 2
           },
           "dcproxy": {},
-          "mobproxy": {}
+          "mobproxy": {},
+          "ispproxy": {}
         },
         "condition": {
           "tor": {
@@ -8230,10 +8604,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8254,6 +8628,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8291,10 +8666,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8315,6 +8690,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8535,8 +8911,7 @@
             "prefix": "146.70.116.0/24",
             "country": "US",
             "rpki_status": "valid"
-          },
-          "trial_expired": true
+          }
         },
         "condition": {
           "is_vpn": true
@@ -8643,10 +9018,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8667,6 +9042,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8706,10 +9082,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8730,6 +9106,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8769,10 +9146,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8793,6 +9170,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8835,10 +9213,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8859,6 +9237,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8898,10 +9277,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -8922,6 +9301,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -8993,10 +9373,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -9017,6 +9397,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -9089,10 +9470,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -9113,6 +9494,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -9187,10 +9569,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -9211,6 +9593,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -9284,10 +9667,10 @@
           "is_resproxy": true,
           "is_dcproxy": false,
           "is_mobproxy": false,
+          "is_ispproxy": false,
           "vpn": {
             "provider": "nordvpn",
             "confidence": "high",
-            "method": "rdns",
             "last_seen": "2026-09-01"
           },
           "hosting": {
@@ -9308,6 +9691,7 @@
           },
           "dcproxy": {},
           "mobproxy": {},
+          "ispproxy": {},
           "is_pubproxy": true,
           "pubproxy": {
             "entry": true,
@@ -9332,6 +9716,168 @@
           "blocked": false,
           "missing": []
         }
+      },
+      {
+        "name": "location-city-is-a-paid-member",
+        "why": "location is on every plan but its city is not: a paid member inside an object every plan gets is reported by its path, since the term can never match.",
+        "body": {
+          "ip": "146.70.116.130",
+          "is_vpn": true,
+          "is_relay": false,
+          "is_tor": false,
+          "relay": {},
+          "tor": {},
+          "location": {
+            "continent": "EU",
+            "continent_name": "Europe",
+            "country": "AT",
+            "country_name": "Austria",
+            "timezone": "Europe/Vienna",
+            "currency_code": "EUR",
+            "currency_name": "Euro",
+            "currency_symbol": "€",
+            "flag_emoji": "🇦🇹",
+            "flag_unicode": "U+1F1E6 U+1F1F9"
+          },
+          "asn": {
+            "asn": 9009,
+            "name": "M247 Europe SRL",
+            "domain": "m247global.com",
+            "prefix": "146.70.116.0/24",
+            "country": "US",
+            "rpki_status": "valid"
+          }
+        },
+        "condition": {
+          "location": {
+            "city": "Vienna"
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "location.city"
+          ]
+        }
+      },
+      {
+        "name": "vpn-confidence-is-a-paid-member",
+        "why": "The lower paid plans answer vpn with its provider and day but without its confidence, so a condition on it can never match there and is reported by its path. A site that wrote it believes it blocks VPN visitors.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "vpn": {
+            "provider": "mullvad",
+            "last_seen": "2026-09-02"
+          }
+        },
+        "condition": {
+          "vpn": {
+            "confidence": [
+              "high",
+              "medium"
+            ]
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "vpn.confidence"
+          ]
+        }
+      },
+      {
+        "name": "empty-detail-is-no-gap",
+        "why": "An empty detail object is a false flag's, so nothing inside it is missing: the plan serves the member and this address has none.",
+        "body": {
+          "ip": "1.1.1.1",
+          "is_vpn": false,
+          "is_hosting": false,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": false,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {},
+          "hosting": {},
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {},
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "vpn": {
+            "confidence": [
+              "high"
+            ]
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "misspelled-bound-operator",
+        "why": "gtee is no bound operator, so the entry reads as a condition inside a number and can never match. It is reported by its whole path, since a site that wrote it believes it blocks these visitors.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "resproxy": {
+            "hits": {
+              "gtee": 5
+            }
+          }
+        },
+        "expect": {
+          "blocked": false,
+          "missing": [
+            "resproxy.hits.gtee"
+          ]
+        }
       }
     ],
     "invalidConditions": [
@@ -9354,7 +9900,211 @@
           "vpn": {}
         }
       }
-    ]
+    ],
+    "bogonWarning": {
+      "why": "A client address that is not public means a proxy is in front and the middleware reads the wrong one, so the middleware warns, once however many addresses it sees. A header a visitor writes can name a different private address on every request, so a warning kept per address is a log line and a remembered entry per request. Serve each address in ips, through a selector that reads a header, to one middleware: exactly warnings warnings come out, no lookup is sent, and a warning of another kind (a condition naming a member the plan does not serve) still comes out after it. Then, on a middleware of its own, zoned.ip arrives: the text after the % is whatever the visitor wrote, so its warning names zoned.names and holds no part of the zone.",
+      "ips": [
+        "10.0.0.1",
+        "10.0.0.2",
+        "192.168.1.1",
+        "172.16.0.9",
+        "fe80::1%eth0",
+        "fd00::7"
+      ],
+      "warnings": 1,
+      "zoned": {
+        "ip": "fe80::1%\u001b[2J forged log text",
+        "names": "fe80::1"
+      }
+    },
+    "capped": {
+      "why": "A capped lookup is a failed lookup to the middleware: the base SDK raised quota_exceeded, so nothing is attached to the request and no condition is evaluated. It fails open (the request passes) unless failClosed is set, which refuses it as any failed lookup is refused. Each such failure is logged at error level, the message naming quota_exceeded, at most once a minute per middleware instance however many requests are capped; a request that is not capped logs nothing.",
+      "body": {
+        "ip": "146.70.116.130",
+        "is_relay": false,
+        "is_tor": false,
+        "relay": {},
+        "tor": {},
+        "location": {
+          "continent": "EU",
+          "continent_name": "Europe",
+          "country": "AT",
+          "country_name": "Austria",
+          "timezone": "Europe/Vienna",
+          "currency_code": "EUR",
+          "currency_name": "Euro",
+          "currency_symbol": "€",
+          "flag_emoji": "🇦🇹",
+          "flag_unicode": "U+1F1E6 U+1F1F9"
+        },
+        "asn": {
+          "asn": 9009,
+          "name": "M247 Europe SRL",
+          "domain": "m247global.com",
+          "prefix": "146.70.116.0/24",
+          "country": "US",
+          "rpki_status": "valid"
+        },
+        "cap_reached": true
+      },
+      "condition": {
+        "is_vpn": true
+      },
+      "expect": {
+        "failOpen": {
+          "passes": true,
+          "attached": false
+        },
+        "failClosed": {
+          "passes": false
+        },
+        "log": {
+          "level": "error",
+          "names": "quota_exceeded",
+          "atMostPerSeconds": 60
+        }
+      }
+    },
+    "quotaSpent": {
+      "why": "A key past its organization's quota is refused with a 429 quota_exceeded, without Retry-After and with no answer to carry (every lookup since 2026-12-04, when no API sends cap_reached: true). The middleware treats it as the capped lookup above: the base SDK raised quota_exceeded, so nothing is attached and no condition is evaluated; it fails open unless failClosed refuses; and it is logged at error level, the message naming quota_exceeded, at most once a minute per middleware instance however many requests it refuses. A site whose lookups stopped answering learns of it from this line. A failed lookup that is not quota_exceeded (a 500, a timeout) never writes it.",
+      "status": 429,
+      "headers": {},
+      "body": {
+        "error": "this organization's quota is used until it resets; a paid plan answers on: https://app.vpndetection.io/billing/plan"
+      },
+      "condition": {
+        "is_vpn": true
+      },
+      "expect": {
+        "failOpen": {
+          "passes": true,
+          "attached": false
+        },
+        "failClosed": {
+          "passes": false
+        },
+        "log": {
+          "level": "error",
+          "names": "quota_exceeded",
+          "atMostPerSeconds": 60
+        }
+      }
+    },
+    "failedLookups": {
+      "why": "A lookup that fails lets the request through, so a site whose key was revoked runs with no check at all unless something says so. A refused key (unauthorized, forbidden) is told at error level, beside the spent quota's line and on a clock of its own; a failure that passes by itself (network, server_error, rate_limited) is told as a warning, on a third clock. Each line names the kind and what became of the request, holds no text of the answer or of the request, and comes at most once a minute per middleware, however many requests fail. A bad_request is told nowhere, since a visitor can cause one.",
+      "condition": {
+        "is_vpn": true
+      },
+      "cases": [
+        {
+          "name": "unknown-key",
+          "status": 401,
+          "headers": {},
+          "body": {
+            "error": "unknown API key"
+          },
+          "log": {
+            "level": "error",
+            "names": "unauthorized",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "key-refused",
+          "status": 403,
+          "headers": {},
+          "body": {
+            "error": "this API key may not look up addresses"
+          },
+          "log": {
+            "level": "error",
+            "names": "forbidden",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "server-fault",
+          "status": 503,
+          "headers": {},
+          "body": {
+            "rc": "UNAVAILABLE"
+          },
+          "log": {
+            "level": "warn",
+            "names": "server_error",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "rate-limited",
+          "status": 429,
+          "headers": {
+            "retry-after": "2"
+          },
+          "body": {
+            "rc": "RATE_LIMITED"
+          },
+          "log": {
+            "level": "warn",
+            "names": "rate_limited",
+            "atMostPerSeconds": 60
+          }
+        },
+        {
+          "name": "bad-request",
+          "status": 400,
+          "headers": {},
+          "body": {
+            "error": "not a valid IP address"
+          },
+          "log": null
+        }
+      ],
+      "expect": {
+        "failOpen": {
+          "passes": true,
+          "attached": false
+        },
+        "failClosed": {
+          "passes": false
+        }
+      }
+    },
+    "noKey": {
+      "why": "A middleware given no key, or a blank one, and no client of the caller's, looks addresses up as nobody: from a small quota its own server's address has, with the basic members alone. An unset environment variable reads the same, so it warns once when it is built, and still works. A client of the caller's is the caller's to judge, so it warns of nothing.",
+      "keys": [
+        null,
+        "",
+        "  "
+      ],
+      "warnings": 1,
+      "names": "no API key"
+    },
+    "longAgent": {
+      "why": "The agent travels in the lookup's URL, where a character that needs escaping takes three bytes or more, so a long one made the URL too long: the lookup failed, and the request passed a condition that should have refused it. The API reads an agent's first 1,024 bytes, so no more is sent, cut between two characters, never inside one. Serve is_vpn true from the public address with allowBots on: the request is refused, one lookup goes out, and the user_agent it carries is the agent's first sentBytes bytes of UTF-8. An agent is its prefix, then repeat, times over.",
+      "ip": "146.70.116.130",
+      "condition": {
+        "is_vpn": true
+      },
+      "agents": [
+        {
+          "prefix": "Googlebot/2.1 ",
+          "repeat": "\"",
+          "times": 8000,
+          "sentBytes": 1024
+        },
+        {
+          "prefix": "Googlebot/2.1 ",
+          "repeat": "€",
+          "times": 2700,
+          "sentBytes": 1022
+        }
+      ],
+      "expect": {
+        "blocked": true,
+        "requests": 1
+      }
+    }
   },
   "oauth": {
     "why": "The public OAuth accessor. Arguments use the canonical parameter names; form fields and response members are WIRE names, mapped by each SDK exactly as it maps any other response. mslm:apikey_id and mslm:apikey surface as apikey_id and apikey.",
@@ -10490,7 +11240,7 @@
       ]
     },
     "deferred": {
-      "why": "Vectors for authorizationUrl, exchangeAuthorizationCode, createPkce and pkceChallenge, which ship only once the server can complete the authorization-code flow. A device-flow runner never reads this key; nothing outside it names a deferred operation. emit.mjs still verifies these vectors so they are right when the methods ship.",
+      "why": "Vectors for authorizationUrl, exchangeAuthorizationCode, createPkce and pkceChallenge, the authorization-code flow. A device-flow runner never reads this key.",
       "pkce": {
         "why": "RFC 7636 Appendix B. A generated verifier is 32 CSPRNG bytes as unpadded base64url.",
         "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
@@ -11360,69 +12110,199 @@
   },
   "crawlerAgents": {
     "terms": [
+      "(java) outbrain",
+      "(nava/",
       "+http",
+      "accessstatus",
+      "adretriever",
+      "adyen",
       "ahrefssiteaudit",
+      "alertsite",
+      "amazon-kendra",
       "amzn-user",
       "anthropic-ai",
+      "apis-google",
+      "arrowmonitor",
+      "artemis web reader",
       "barkrowler",
       "better stack",
       "betterstack",
+      "bigscootsmonitor",
       "bingpreview",
+      "blogvault/",
+      "bluesky cardyb/",
       "bot",
+      "builtwith",
       "censysinspect",
       "chatgpt-user",
+      "check-host check-host.cc",
+      "checkly, ",
+      "checkly/",
+      "citoid/wmf",
+      "claude-agent",
       "claude-user",
       "claude-web",
+      "cloudflare custom hostname verification",
+      "cloudflare-agentreadiness",
+      "cloudflare-healthchecks",
+      "cloudflare-ssldetector",
+      "cloudtrellis",
       "cohere-ai",
+      "compatible; detectify",
+      "conductor monitoring",
       "crawl",
+      "cronjob.de",
+      "customerslo prober",
+      "cutestat",
       "datadogsynthetics",
+      "dataprovider.com",
+      "daum-search/",
+      "daum/",
+      "digiflazz-hookshot",
+      "dmbrowser/",
+      "easycron/",
       "embedly",
+      "euplatesc transaction engine",
       "expanse",
       "facebookcatalog",
       "facebookexternalhit",
+      "fastmailua",
+      "feeder.co",
       "flipboardproxy",
       "flipboardrss",
+      "geedoproductfinder",
+      "geedoshopproductfinder",
+      "ghost inspector",
       "github-hookshot/",
       "google-agent",
+      "google-businesslinkverification",
+      "google-calendar-importer",
       "google-extended",
       "google-inspectiontool",
+      "google-lens",
       "google-read-aloud",
+      "google-safety",
       "google-site-verification",
+      "google-travelads-live",
       "googleother",
+      "googleproducer",
+      "gtmetrix",
+      "gtranslate-translation-proxy",
+      "hatenabookmark",
+      "hey.com/imageproxy",
+      "httpstatus",
       "iframely",
       "internetmeasurement",
+      "jscrambler",
       "keenable-user",
+      "klaviyo/",
+      "known agent/",
+      "legalmonster",
+      "linkcheck by siteimprove",
+      "logicmonitor sitemonitor",
       "lumar",
+      "marketgoo/",
       "masscan",
       "mediapartners-google",
+      "mediavinemetadataparser",
       "meta-externalagent",
       "meta-externalfetcher",
       "meta-webindexer",
       "mistralai-user",
+      "monitoring360",
+      "montoniowebhooks",
+      "mrfcompass",
+      "netumo",
+      "newsblur content fetcher",
+      "newsblur favicon fetcher",
+      "newsblur feed fetcher",
+      "newsblur og image fetcher",
+      "newsblur page fetcher",
+      "newsnow/",
+      "nitro-optimizer-agent",
+      "nitro-warmup-agent",
+      "nitro-webhook-agent",
       "nmap",
+      "noibu js beautifier",
+      "notabis seo auditor",
       "notebooklm",
       "nuclei",
+      "nyt_scraping",
+      "ohdear.app",
+      "omnisend/",
+      "onetrust;",
+      "oscarseo-productimport/",
+      "pagefreezer",
       "paloaltonetworks.com",
+      "panopta",
       "parse.ly",
       "parsely.com",
+      "paymentic/",
+      "paypal ipn",
       "perplexity-user",
       "pingdom",
+      "pingping.io/",
       "pinterest",
+      "placerai",
+      "playwire",
+      "pro-sitemaps/",
+      "proratainc",
+      "proximic",
+      "pulsetic.com",
+      "pwabuilderhttpagent",
+      "redactuswebclassifier/",
+      "rsiteauditor",
       "rssapi/",
+      "s encrypt validation server",
+      "sansec security monitor",
       "screaming frog",
+      "search.marginalia.nu",
+      "securityheaders",
+      "semonto/",
+      "sendcloud/",
+      "shopify-captain-hook",
+      "simpay-ipn",
+      "sistrix optimizer",
       "site24x7",
       "skypeuripreview",
       "slack-imgproxy",
       "slurp",
+      "snipcart/",
       "sogou",
+      "solarwinds/",
       "spider",
+      "stape",
       "statuscake",
       "stripe/1.0",
+      "trustedsite/",
       "ttd-content",
+      "uptime",
+      "uptimia",
+      "watchfulli/",
+      "wayflyer/",
+      "websiteops",
+      "webstatus247",
+      "whatis.conductor.com",
+      "whatis.contentkingapp.com",
       "whatsapp",
+      "wordfence central",
+      "wp-compress/saas",
+      "wpmu dev broken link checker",
+      "wpumbrella",
+      "www.deadlinkchecker.com",
+      "x-wiz-redagent",
+      "y!j-bru",
+      "y!j-brw",
+      "y!j-dlc",
+      "yahoo ad monitoring",
+      "yahoo link preview",
+      "yahoomailproxy",
       "yandex",
       "yeti/",
-      "zgrab"
+      "zapier",
+      "zendesk webhook",
+      "zgrab",
+      "zoterotranslationserver/wmf"
     ],
     "crawlers": [
       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
@@ -11437,6 +12317,14 @@
       "Mozilla/5.0 (compatible; Qwantify/Bleriot/1.1; +https://help.qwant.com/bot)",
       "BotWitness/1.0 (+https://bot-witness.com/bot; contact: hello@bot-witness.com)",
       "PubMatic Crawler Bot",
+      "readylist-scrapper/0.1 (company-site crawler; obeys robots.txt)",
+      "video-workshop-research/0.1 (local research bot; honours robots.txt; contact: hello@example.com)",
+      "Mozilla/5.0 (compatible; SaaSRadar/0.1; research crawler; respects robots.txt)",
+      "ethicrawl/0.1 (Ethical crawler respecting robots and AI directives; https://ethicrawl.ai/crawler.html)",
+      "research crawler (robots.txt-compliant)",
+      "RobotsTxtFetcher/1.0",
+      "Mozilla/5.0 (Linux; Android 13; SM-S901B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/23.0 Chrome/115.0.0.0 Mobile Safari/537.36 (research crawler; obeys robots.txt)",
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/151.0.0.0 Mobile/15E148 Safari/604.1 (compatible; crawler) AcmeCheck/1.0",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0; 360Spider",
       "Mozilla/5.0 (compatible; AhrefsSiteAudit/6.1; +http://ahrefs.com/robot/site-audit)",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; GPTBot/1.2; +https://openai.com/gptbot",
@@ -11462,6 +12350,8 @@
       "Better Uptime Bot Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
       "Stripe/1.0 (+https://stripe.com/docs/webhooks)",
       "GitHub-Hookshot/7d9a9f6",
+      "Mozilla/5.0 (compatible; TrustedByPeople.com Bot/1.0; +https://trustedbypeople.com/bot)",
+      "Mozilla/5.0 (compatible; proximic; +https://www.comscore.com/Web-Crawler)",
       "Mozilla/5.0 (compatible; Infrawatch/1.0; +https://infrawat.ch/)",
       "AcmeSync/3.1 (+https://acme.example)",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/151.0.0.0 Safari/537.36",
@@ -11491,6 +12381,12 @@
       "Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
       "Mozilla/5.0 (Linux; U; Android 13; en-US; V2027 Build/TP1A) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/114.0.0.0 UCBrowser/13.4.0.1306 Mobile Safari/537.36",
       "Opera/9.80 (J2ME/MIDP; Opera Mini/9.80/37.7327; U; en) Presto/2.12.423 Version/12.16",
+      "Mozilla/5.0 (iPhone3,1; iOS 6.1.3) FreeWheelAdManager/5.3.0-r9485-201301220720;com.cnn.iphone CNN/4254",
+      "ArcGISRuntime-iOS/10.3.0 (iOS 10.2.1; iPad5,4) arcgis-collector/19.0.2",
+      "Mozilla/4.0 (compatible; MSIE 6.0; Windows CE; IEMobile 6.12) ASUS-GalaxyII/1.0",
+      "atc/1.0 watchOS/5.2 model/Watch4,4 hwp/t8006 build/16T225 (6; dt:193)",
+      "BlackBerry9000/4.6.0.167 Profile/MIDP-2.0 Configuration/CLDC-1.1 VendorID/102",
+      "Mozilla/5.0 (SymbianOS/9.2; U; Series60/3.1 NokiaN95/12.0.013; Profile/MIDP-2.0 Configuration/CLDC-1.1 ) AppleWebKit/413 (KHTML, like Gecko) Safari/413",
       "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/7.0 Chrome/145.0.0.0 TV Safari/537.36",
       "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",
       "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 340.0.0.28.106",
@@ -11516,6 +12412,7 @@
       "Debian APT-HTTP/1.3 (2.8.4)",
       "",
       "Mozilla/5.0",
+      "(HTC/bravo/HTC Desire)API 8. Language Deutsch",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",
       "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Mobile Safari/537.36",
       "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36",

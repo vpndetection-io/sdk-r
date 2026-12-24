@@ -35,8 +35,15 @@ test_that("every lookup case reads present members as served and absent ones as 
             expect_true(member %in% names(result), label = paste(case$name, member))
             expect_length(result[[member]], 0)
         }
+        for (path in unlist(case$expect$heldAbsent)) {
+            steps <- strsplit(path, ".", fixed = TRUE)[[1]]
+            holder <- result
+            for (step in steps[-length(steps)]) holder <- holder[[step]]
+            expect_false(steps[[length(steps)]] %in% names(holder), label = paste(case$name, path))
+        }
+        # A case's `raises` is not held: this client hands a capped answer back as served.
         for (detail in setdiff(names(case$expect),
-            c("ip", "isBogon", "present", "absent", "emptyPresent"))) {
+            c("ip", "isBogon", "present", "absent", "emptyPresent", "raises", "heldAbsent"))) {
             expect_identical(result[[detail]], case$expect[[detail]],
                 label = paste(case$name, detail))
         }
@@ -94,6 +101,8 @@ test_that("a bogon is answered locally in the widest shape", {
 test_that("a batch collapses duplicates, answers bogons locally and keys by address", {
     statuses <- c(bad_request = 400L, quota_exceeded = 429L, server_error = 500L)
     for (case in corpus()$batch) {
+        # A capped case brings its own answers, which the next test holds.
+        if (!is.null(case$served)) next
         input <- unlist(case$input)
         fail <- stats::setNames(lapply(names(case$expect$errorKinds), function(ip) {
             list(status = statuses[[case$expect$errorKinds[[ip]]]], error = "refused")
@@ -122,6 +131,24 @@ test_that("a batch collapses duplicates, answers bogons locally and keys by addr
             unlist(case$expect$bogonKeys)))) {
             expect_identical(answer[[key]]$ip, key)
         }
+    }
+})
+
+test_that("a capped answer is handed back as served, alone or in a batch, and cached", {
+    cases <- Filter(function(case) !is.null(case$served), corpus()$batch)
+    expect_gt(length(cases), 0)
+    none <- structure(list(), names = character(0))
+    for (case in cases) {
+        input <- unlist(case$input)
+        script(list(status = 200, body = list(results = case$served, errors = none)))
+        client <- test_client(retries = 0)
+        first <- client$lookup_batch(input)
+        again <- client$lookup_batch(input)
+        single <- lapply(input, client$lookup)
+        expect_length(served(), 1)
+        expect_identical(first, case$served[input], label = case$name)
+        expect_identical(again, first, label = case$name)
+        expect_identical(single, unname(first), label = case$name)
     }
 })
 

@@ -24,7 +24,7 @@ vpndetection_client <- function(api_key = NULL, base_url = NULL, timeout = 30, r
         lookup = function(ip, timeout = NULL, retries = NULL) {
             opts <- client_options(state, "lookup", timeout, retries)
             check_ip(ip, "lookup")
-            address <- unmap_ip(ip)
+            address <- carried_ip(ip)
             if (is_bogon(address)) {
                 return(bogon_result(address))
             }
@@ -131,7 +131,7 @@ batch <- function(state, ips, opts) {
     results <- stats::setNames(vector("list", length(keys)), keys)
     send_for <- character(0)
     for (key in keys) {
-        address <- unmap_ip(key)
+        address <- carried_ip(key)
         if (is_bogon(address)) {
             results[[key]] <- bogon_result(address)
             next

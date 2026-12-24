@@ -81,6 +81,15 @@ unmap_ip <- function(s) {
     s
 }
 
+# The text a lookup of `s` sends: the IPv4 address an IPv4-mapped address carries, and anything
+# else as given. So is a zoned bogon, whose local answer carries that text, whatever it maps.
+carried_ip <- function(s) {
+    if (grepl("%", s, fixed = TRUE) && is_bogon(s)) {
+        return(s)
+    }
+    unmap_ip(s)
+}
+
 parse_cidr <- function(cidr) {
     parts <- strsplit(cidr, "/", fixed = TRUE)[[1]]
     list(bytes = parse_ip(parts[1]), bits = as.integer(parts[2]))

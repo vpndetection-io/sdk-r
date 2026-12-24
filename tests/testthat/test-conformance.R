@@ -80,6 +80,30 @@ test_that("an IPv4-mapped address is judged, sent and cached as the address it c
     }
 })
 
+test_that("a zoned bogon is answered locally under the text as passed", {
+    zoned <- c("fe80::1%eth0", "fe80::1%br-lan", "fe80::1%eth0.100", "::ffff:10.0.0.1%eth0")
+    script(list(status = 500, body = list(error = "must not be asked")))
+    client <- test_client()
+    for (ip in zoned) {
+        result <- client$lookup(ip)
+        expect_true(result$is_bogon, label = ip)
+        expect_identical(result$ip, ip)
+    }
+    answers <- client$lookup_batch(zoned)
+    expect_identical(names(answers), zoned)
+    expect_identical(unname(vapply(answers, function(a) a$ip, "")), zoned)
+    expect_length(served(), 0)
+})
+
+test_that("a zoned public address is sent as passed", {
+    for (ip in c("2606:4700:4700::1111%eth0", "2606:4700:4700:0:0:0:0:1111%br-lan")) {
+        script(list(status = 400, body = list(error = "not a valid IP address")))
+        e <- caught(test_client()$lookup(ip))
+        expect_identical(e$kind, "bad_request", label = ip)
+        expect_identical(served()[[1]]$path, paste0("/", ip), label = ip)
+    }
+})
+
 test_that("a bogon is answered locally in the widest shape", {
     shape <- corpus()$bogonResponse
     script(list(status = 500, body = list(error = "must not be asked")))

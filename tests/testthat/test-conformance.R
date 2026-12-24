@@ -80,6 +80,58 @@ test_that("an IPv4-mapped address is judged, sent and cached as the address it c
     }
 })
 
+test_that("every spelling of an IPv6 address is one request and one cache entry, keyed as passed", {
+    read <- 0
+    for (group in corpus()$ipv6Spellings) {
+        ips <- unlist(group$ips)
+        answer <- list(status = 200, body = list(ip = group$carries, is_vpn = FALSE))
+
+        script(answer)
+        client <- test_client()
+        answers <- lapply(ips, client$lookup)
+        expect_length(served(), 1)
+        expect_identical(served()[[1]]$path, paste0("/", group$carries), label = group$why)
+        for (a in answers) expect_identical(a$ip, group$carries, label = group$why)
+
+        script(list(status = 200, echo = TRUE))
+        client <- test_client()
+        answers <- client$lookup_batch(ips)
+        expect_length(served(), 1)
+        body <- jsonlite::parse_json(served()[[1]]$body)
+        expect_identical(unlist(body$ips), group$carries, label = group$why)
+        expect_identical(names(answers), ips, label = group$why)
+        for (a in answers) expect_identical(a$ip, group$carries, label = group$why)
+
+        # A lookup and a batch share the one cache entry, whichever comes first.
+        script(answer)
+        client <- test_client()
+        client$lookup(ips[[1]])
+        batched <- client$lookup_batch(ips[-1])
+        expect_length(served(), 1)
+        expect_identical(names(batched), ips[-1])
+
+        script(list(status = 200, echo = TRUE))
+        client <- test_client()
+        client$lookup_batch(ips[-1])
+        client$lookup(ips[[1]])
+        expect_length(served(), 1)
+        read <- read + 1
+    }
+    expect_equal(read, 3)
+})
+
+test_that("the text sent for an IPv6 address is its RFC 5952 text", {
+    cases <- c("2606:4700:0:1:1:1:1:1" = "2606:4700:0:1:1:1:1:1",
+        "2606:4700:0:0:1:0:0:1" = "2606:4700::1:0:0:1", "2A00:0:0:1:0:0:0:1" = "2a00:0:0:1::1",
+        "2a00:1450:0:0:0:0:0:0" = "2a00:1450::", "2a00:0:0:0:0:0:0:1" = "2a00::1",
+        "2002:0808:0808:0:0:0:0:1" = "2002:808:808::1")
+    for (given in names(cases)) {
+        script(list(status = 200, body = list(ip = cases[[given]], is_vpn = FALSE)))
+        test_client()$lookup(given)
+        expect_identical(served()[[1]]$path, paste0("/", cases[[given]]), label = given)
+    }
+})
+
 test_that("a zoned bogon is answered locally under the text as passed", {
     zoned <- c("fe80::1%eth0", "fe80::1%br-lan", "fe80::1%eth0.100", "::ffff:10.0.0.1%eth0")
     script(list(status = 500, body = list(error = "must not be asked")))

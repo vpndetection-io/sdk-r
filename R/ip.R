@@ -71,23 +71,60 @@ parse_ip <- function(s) {
     if (grepl(":", s, fixed = TRUE)) parse_ipv6(s) else parse_ipv4(s)
 }
 
-# An IPv4-mapped IPv6 address (::ffff:a.b.c.d) is the IPv4 visitor a server listening on :: sees,
-# so it is judged, sent and cached as that IPv4 address.
+# Whether 16 bytes are an IPv4-mapped address (::ffff:a.b.c.d).
+is_mapped <- function(bytes) {
+    length(bytes) == 16 && all(bytes[1:10] == 0) && all(bytes[11:12] == 255)
+}
+
+# An IPv4-mapped IPv6 address is the IPv4 visitor a server listening on :: sees, so it is judged,
+# sent and cached as that IPv4 address.
 unmap_ip <- function(s) {
     bytes <- parse_ip(s)
-    if (length(bytes) == 16 && all(bytes[1:10] == 0) && all(bytes[11:12] == 255)) {
+    if (is_mapped(bytes)) {
         return(paste(bytes[13:16], collapse = "."))
     }
     s
 }
 
-# The text a lookup of `s` sends: the IPv4 address an IPv4-mapped address carries, and anything
-# else as given. So is a zoned bogon, whose local answer carries that text, whatever it maps.
+# The RFC 5952 text of a 16-byte address: lowercase hex with no leading zeros, and the first of the
+# longest runs of two or more zero groups written "::". No tail is written dotted.
+ipv6_text <- function(bytes) {
+    words <- bytes[seq(1, 15, 2)] * 256L + bytes[seq(2, 16, 2)]
+    groups <- sprintf("%x", as.integer(words))
+    runs <- rle(words == 0)
+    zeros <- ifelse(runs$values, runs$lengths, 0L)
+    longest <- which.max(zeros)
+    if (zeros[longest] < 2) {
+        return(paste(groups, collapse = ":"))
+    }
+    before <- sum(runs$lengths[seq_len(longest - 1)])
+    after <- before + zeros[longest]
+    paste0(paste(groups[seq_len(before)], collapse = ":"), "::",
+        paste(groups[seq_len(8 - after) + after], collapse = ":"))
+}
+
+# The text a lookup caches and sends for `s`: an IPv4-mapped address as the IPv4 address it carries
+# and any other IPv6 address in its RFC 5952 text, so every spelling of one address is one request
+# and one cache entry. A bogon keeps its own text, which its local answer carries, bar an
+# IPv4-mapped one with no zone, and so do a zoned address and what is no address.
 carried_ip <- function(s) {
-    if (grepl("%", s, fixed = TRUE) && is_bogon(s)) {
+    zoned <- grepl("%", s, fixed = TRUE)
+    if (zoned && is_bogon(s)) {
         return(s)
     }
-    unmap_ip(s)
+    bytes <- parse_ip(s)
+    if (length(bytes) != 16) {
+        return(s)
+    }
+    if (is_mapped(bytes)) {
+        return(paste(bytes[13:16], collapse = "."))
+    }
+    if (zoned) {
+        return(s)
+    }
+    canonical <- ipv6_text(bytes)
+    # Judged only where the two differ: is_bogon() tries every range.
+    if (canonical != s && is_bogon(s)) s else canonical
 }
 
 parse_cidr <- function(cidr) {

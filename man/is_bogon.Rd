@@ -3,7 +3,8 @@
 \title{Whether an address is reserved}
 \description{
 Whether an IP address falls in reserved or private space, which no lookup sends to the API. An
-IPv4-mapped IPv6 address is judged as the IPv4 address it carries.
+IPv4-mapped IPv6 address is judged as the IPv4 address it carries, and an IPv6 address with a zone
+(\code{fe80::1\%eth0}) is judged without it.
 }
 \usage{
 is_bogon(ip)

@@ -49,6 +49,15 @@ test_that("is_bogon agrees with every corpus claim", {
     }
 })
 
+test_that("a zone is dropped only where it is one, and a lone colon at the end is no address", {
+    for (ip in c("fe80::1%eth0", "fe80::1%br-lan", "fe80::1%a\n\033[2J")) {
+        expect_true(is_bogon(ip), label = ip)
+    }
+    for (ip in c("fe80::1%", "fe80::1%eth0/64", "fe80::1:%eth0", "::1:", "1:2:3:4:5:6:7:8:", "1::2:")) {
+        expect_false(is_bogon(ip), label = ip)
+    }
+})
+
 test_that("an IPv4-mapped address is judged, sent and cached as the address it carries", {
     for (case in corpus()$ipv4Mapped) {
         expect_identical(is_bogon(case$ip), case$expect, label = case$ip)

@@ -18,8 +18,15 @@ parse_ipv4 <- function(s) {
 }
 
 parse_ipv6 <- function(s) {
-    s <- sub("%.*$", "", s)
+    # A zone (`fe80::1%eth0`) names the interface a link-local peer came through and is no part
+    # of the address. A "%" with nothing after it is no zone, and a "/" makes the text a prefix:
+    # both are left whole, and so are no address.
+    s <- sub("%[^/]+$", "", s)
     if (!grepl("^[0-9A-Fa-f:.]+$", s) || lengths(regmatches(s, gregexpr("::", s))) > 1) {
+        return(NULL)
+    }
+    # strsplit() drops what follows a last ":", so a lone one would be read as not there.
+    if (grepl("(^|[^:]):$", s)) {
         return(NULL)
     }
     tail_v4 <- NULL

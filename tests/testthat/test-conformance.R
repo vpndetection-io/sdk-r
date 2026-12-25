@@ -342,9 +342,19 @@ test_that("an NA, unreadable bytes or a value that is no string is that entry's 
     expect_identical(names(answers), c("", NA))
     for (answer in answers) expect_s3_class(answer, "vpndetection_bad_request")
     expect_length(served(), 0)
-    for (ips in list(42, NULL, data.frame(ip = "8.8.8.8"))) {
+    for (ips in list(42, NULL, data.frame(ip = "8.8.8.8"), numeric_version("8.8.8.8"))) {
         expect_s3_class(caught(client$lookup_batch(ips)), "vpndetection_bad_request")
     }
+})
+
+test_that("a line that outgrows a name only in the session's encoding does not fail a batch", {
+    # 6,000 bytes of latin1, 12,000 in a UTF-8 session.
+    long <- strrep("\xe9", 6000)
+    Encoding(long) <- "latin1"
+    script(list(status = 200, echo = TRUE, fail = structure(list(), names = character(0))))
+    answers <- test_client(retries = 0)$lookup_batch(c("10.0.0.1", long))
+    expect_length(answers, 2)
+    expect_true(answers[[1]]$is_bogon)
 })
 
 test_that("a capped answer is handed back as served, alone or in a batch, and cached", {

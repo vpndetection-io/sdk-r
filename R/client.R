@@ -53,7 +53,8 @@ vpndetection_client <- function(api_key = NULL, base_url = NULL, timeout = 30, r
         },
         lookup_batch = function(ips, concurrency = NULL, timeout = NULL, retries = NULL) {
             opts <- client_options(state, "lookup_batch", timeout, retries, concurrency)
-            if (!is.character(ips) && !is.list(ips) || is.data.frame(ips)) {
+            # A classed list, such as a numeric_version, is one value and not a list of addresses.
+            if (!is.character(ips) && (!is.list(ips) || is.object(ips))) {
                 refuse("lookup_batch: ips must be a character vector or a list")
             }
             batch(state, ips, opts)

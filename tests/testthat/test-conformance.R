@@ -18,6 +18,56 @@ test_that("every errors case is classified as the corpus says, and sent as often
     }
 })
 
+test_that("every retryAfter case is waited out, never for the header's time", {
+    # Timed against the clock, which a loaded check machine runs slow.
+    skip_on_cran()
+    section <- corpus()$retryAfter
+    seen <- character(0)
+    for (case in section$cases) {
+        script(list(status = section$status, headers = list(`Retry-After` = case$value),
+            body = section$body))
+        started <- Sys.time()
+        e <- caught(test_client(retries = 1, cache_size = 0)$lookup("8.8.8.8"))
+        took <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+        label <- paste0("retryAfter/", case$value)
+        # The one exception, on purpose: any Retry-After is a throttle here, so a value the corpus
+        # calls a spent quota says nothing about the wait and is retried on the backoff.
+        expect_identical(e$kind, "rate_limited", label = label)
+        expect_length(served(), 2)
+        expect_lt(took, 5)
+        if (case$expect == "wait") expect_identical(e$retry_after, 0, label = label)
+        if (case$expect == "backoff") expect_gt(e$retry_after, 2147483)
+        if (case$expect == "quota") expect_identical(e$retry_after, NA_real_, label = label)
+        seen <- c(seen, case$expect)
+    }
+    expect_setequal(seen, c("wait", "backoff", "quota"))
+})
+
+test_that("every unreadable case is a retried server_error, and every control an answer", {
+    section <- corpus()$unreadable
+    client <- test_client(retries = 0, cache_size = 0)
+    ask <- function(case) {
+        script(list(status = section$status, raw = case$text))
+        tryCatch(client$lookup("8.8.8.8"), error = function(e) e, warning = function(w) w)
+    }
+    expect_gt(length(section$controls), 0)
+    for (case in section$controls) {
+        expect_identical(ask(case)$ip, "8.8.8.8", label = paste0("unreadable/", case$name))
+    }
+    expect_gt(length(section$cases), 0)
+    for (case in section$cases) {
+        e <- ask(case)
+        label <- paste0("unreadable/", case$name)
+        if (!inherits(e, "vpndetection_error")) {
+            fail(paste0(label, ": answered, want ", section$expect$kind))
+            next
+        }
+        expect_identical(e$kind, section$expect$kind, label = label)
+        expect_identical(e$retryable, section$expect$retryable, label = label)
+        expect_identical(e$status, as.integer(section$status), label = label)
+    }
+})
+
 test_that("every lookup case reads present members as served and absent ones as absent", {
     for (case in corpus()$lookup) {
         script(list(status = case$status, body = case$body))

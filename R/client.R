@@ -53,8 +53,8 @@ vpndetection_client <- function(api_key = NULL, base_url = NULL, timeout = 30, r
         },
         lookup_batch = function(ips, concurrency = NULL, timeout = NULL, retries = NULL) {
             opts <- client_options(state, "lookup_batch", timeout, retries, concurrency)
-            if (!is.character(ips) || anyNA(ips)) {
-                refuse("lookup_batch: ips must be a character vector with no NA")
+            if (!is.character(ips) && !is.list(ips) || is.data.frame(ips)) {
+                refuse("lookup_batch: ips must be a character vector or a list")
             }
             batch(state, ips, opts)
         },
@@ -131,24 +131,33 @@ check_count <- function(n, name, method, floor) {
 
 batch_chunk <- 1000
 
+# One entry per distinct address, in input order, each filled by its position: R can find nothing
+# under an empty name or NA, and an entry that is no string is under NA.
 batch <- function(state, ips, opts) {
-    keys <- unique(ips)
+    keys <- unique(vapply(ips, function(entry) {
+        if (is.character(entry) && length(entry) == 1) entry[[1]] else NA_character_
+    }, ""))
     results <- stats::setNames(vector("list", length(keys)), keys)
-    send_for <- character(0)
-    for (key in keys) {
-        address <- carried_ip(key)
-        if (is_bogon(address)) {
-            results[[key]] <- bogon_result(address)
+    send_for <- rep(NA_character_, length(keys))
+    for (i in seq_along(keys)) {
+        address <- if (is.na(keys[[i]])) NA_character_ else carried_ip(keys[[i]])
+        if (!is.na(address) && is_bogon(address)) {
+            results[[i]] <- bogon_result(address)
+            next
+        }
+        # Text that is no address is still sent, and the API's error comes back under it.
+        if (!can_send(address)) {
+            results[[i]] <- vpnd_error("bad_request", not_an_address)
             next
         }
         cached <- state$cache$get(address)
         if (!is.null(cached)) {
-            results[[key]] <- cached
+            results[[i]] <- cached
             next
         }
-        send_for[[key]] <- address
+        send_for[[i]] <- address
     }
-    to_send <- unique(unname(send_for))
+    to_send <- unique(send_for[!is.na(send_for)])
     if (length(to_send) == 0) {
         return(results)
     }
@@ -159,17 +168,14 @@ batch <- function(state, ips, opts) {
     ))
     outcomes <- call_api_many(state, requests, opts$timeout, opts$retries, opts$concurrency,
         read_batch)
-    answers <- list()
-    for (i in seq_along(chunks)) {
+    answers <- unlist(lapply(seq_along(chunks), function(i) {
         outcome <- outcomes[[i]]
-        for (address in chunks[[i]]) {
-            answers[[address]] <- if (!is.null(outcome$error)) outcome$error
-                else batch_entry(outcome$value, address, state)
-        }
-    }
-    for (key in names(send_for)) {
-        results[[key]] <- answers[[send_for[[key]]]]
-    }
+        lapply(chunks[[i]], function(address) {
+            if (!is.null(outcome$error)) outcome$error else batch_entry(outcome$value, address, state)
+        })
+    }), recursive = FALSE)
+    sent <- !is.na(send_for)
+    results[sent] <- answers[match(send_for[sent], to_send)]
     results
 }
 

@@ -252,6 +252,51 @@ test_that("a batch collapses duplicates, answers bogons locally and keys by addr
     }
 })
 
+test_that("a blank line, or one longer than R can name, is that entry's error alone", {
+    long <- strrep("a", 10001)
+    script(list(status = 200, echo = TRUE,
+        fail = list(myip = list(status = 400L, error = "not a valid IP address"))))
+    client <- test_client(retries = 0)
+    answers <- client$lookup_batch(c("8.8.8.8", "", long, "myip", "10.0.0.1", "1.1.1.1", ""))
+    expect_identical(names(answers), c("8.8.8.8", "", long, "myip", "10.0.0.1", "1.1.1.1"))
+    expect_identical(answers[[1]]$ip, "8.8.8.8")
+    expect_true(answers[[5]]$is_bogon)
+    expect_identical(answers[[6]]$ip, "1.1.1.1")
+    # The blank and the long one are not sent. Any other junk is, and the API's error comes back.
+    for (i in 2:4) {
+        expect_s3_class(answers[[i]], "vpndetection_bad_request")
+        expect_identical(conditionMessage(answers[[i]]), "not a valid IP address")
+        expect_identical(answers[[i]]$status, if (i == 4) 400L else NA_integer_)
+    }
+    log <- served()
+    expect_length(log, 1)
+    expect_identical(unlist(jsonlite::parse_json(log[[1]]$body)$ips), c("8.8.8.8", "myip", "1.1.1.1"))
+})
+
+test_that("an NA, unreadable bytes or a value that is no string is that entry's error alone", {
+    none <- structure(list(), names = character(0))
+    client <- test_client(retries = 0, cache_size = 0)
+    for (ips in list(c("8.8.8.8", NA, "::1\xff"),
+        list("8.8.8.8", 42, "::1\xff", NULL, c("1.1.1.1", "9.9.9.9")))) {
+        script(list(status = 200, echo = TRUE, fail = none))
+        answers <- client$lookup_batch(ips)
+        expect_identical(names(answers), c("8.8.8.8", NA, "::1\xff"))
+        expect_identical(answers[[1]]$ip, "8.8.8.8")
+        expect_s3_class(answers[[2]], "vpndetection_bad_request")
+        expect_s3_class(answers[[3]], "vpndetection_bad_request")
+        expect_identical(unlist(jsonlite::parse_json(served()[[1]]$body)$ips), "8.8.8.8")
+    }
+    # Nothing to send is no request at all.
+    script(list(status = 500, body = list(error = "must not be asked")))
+    answers <- client$lookup_batch(c("", NA))
+    expect_identical(names(answers), c("", NA))
+    for (answer in answers) expect_s3_class(answer, "vpndetection_bad_request")
+    expect_length(served(), 0)
+    for (ips in list(42, NULL, data.frame(ip = "8.8.8.8"))) {
+        expect_s3_class(caught(client$lookup_batch(ips)), "vpndetection_bad_request")
+    }
+})
+
 test_that("a capped answer is handed back as served, alone or in a batch, and cached", {
     cases <- Filter(function(case) !is.null(case$served), corpus()$batch)
     expect_gt(length(cases), 0)

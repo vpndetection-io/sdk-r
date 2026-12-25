@@ -75,9 +75,16 @@ parse_ip <- function(s) {
 # The cache is keyed by R variable names, which stop at this many bytes.
 longest_name <- 10000
 
+# Whether `s` can be sent in a batch and cached: not empty or longer than a name, and in bytes
+# jsonlite can write.
+can_send <- function(s) {
+    !is.na(s) && nzchar(s) && nchar(s, "bytes") <= longest_name && validEnc(s) &&
+        Encoding(s) != "bytes"
+}
+
 # Whether `s` is an address a lookup can send.
 is_address <- function(s) {
-    nchar(s, "bytes") <= longest_name && !is.null(parse_ip(s))
+    can_send(s) && !is.null(parse_ip(s))
 }
 
 # Whether 16 bytes are an IPv4-mapped address (::ffff:a.b.c.d).

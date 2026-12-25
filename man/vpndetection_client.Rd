@@ -30,9 +30,10 @@ A \code{vpndetection_client}: a list of functions.
 A reserved address is answered locally, with \code{is_bogon} \code{TRUE}. Text that is no IP address
 is refused as \code{bad_request}, with nothing sent.}
 \item{\code{lookup_batch(ips, concurrency = NULL, timeout = NULL, retries = NULL)}}{A named
-list, one entry per distinct address, in input order. An address that failed holds its
-\code{vpndetection_error} rather than failing the batch. Any number of addresses is sent in chunks
-of 1000.}
+list, one entry per distinct address, in input order. \code{ips} is a character vector or a list. An
+address that failed holds its \code{vpndetection_error} rather than failing the batch. So does an
+empty string, \code{NA} or a value that is no string, which is not sent; a value that is no string is
+under \code{NA}. Any number of addresses is sent in chunks of 1000.}
 \item{\code{my_ip(timeout = NULL, retries = NULL)}}{The answer for the address you are calling
 from. Never cached.}
 \item{\code{my_entitlement(timeout = NULL, retries = NULL)}}{What your API key may spend: its

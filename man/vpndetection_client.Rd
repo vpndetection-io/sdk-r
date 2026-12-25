@@ -10,8 +10,8 @@ vpndetection_client(api_key = NULL, base_url = NULL, timeout = 30, retries = 2,
   concurrency = 8, cache_size = 10000, cache_ttl = 3600)
 }
 \arguments{
-\item{api_key}{Your API key from the console, or \code{NULL} to look up without one. The key is
-trimmed, and a blank one is no key. A key holding a control character is refused.}
+\item{api_key}{Your API key from the console. Surrounding whitespace is trimmed, and a key holding a
+control character is refused.}
 \item{base_url}{The API's address. Defaults to \code{https://api.vpndetection.io}; a trailing
 slash is dropped.}
 \item{timeout}{Seconds each attempt may take, body included. 0 means no bound. A retried call can
@@ -46,7 +46,7 @@ Every failure is a condition of class \code{vpndetection_error} carrying \code{k
 and \code{retry_after}.
 }
 \examples{
-client <- vpndetection_client()
+client <- vpndetection_client(api_key = Sys.getenv("VPNDETECTION_API_KEY"))
 client$lookup("10.0.0.1")$is_bogon
 \donttest{
 answer <- tryCatch(client$lookup("8.8.8.8"), vpndetection_error = function(e) e)

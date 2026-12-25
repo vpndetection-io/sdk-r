@@ -1,7 +1,7 @@
 Package: vpndetection
 Type: Package
 Title: Client for the 'VPNDetection' API
-Version: 1.0.0
+Version: 1.0.1
 Authors@R: c(
     person("Uman", "Shahzad", email = "uman@vpndetection.io", role = c("aut", "cre")),
     person("Mslm Dev", role = "cph"))

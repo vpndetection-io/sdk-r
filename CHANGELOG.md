@@ -2,10 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
-## 1.0.1 - unreleased
+## 1.0.1 - 2026-12-25
 
 ### Fixes
 
+- Give a blank line in a batch its own error, not fail the whole batch ([`8ac4688`](https://github.com/vpndetection-io/sdk-r/commit/8ac46883062101203585d2c3c6efbbc8fb9471d5))
+- Refuse a lookup of text that is no IP address ([`d3a63a3`](https://github.com/vpndetection-io/sdk-r/commit/d3a63a32f9c7ac24c66822b0135088181ba7992d))
 - Cache: one entry for every spelling of an IPv6 address ([`74b07e3`](https://github.com/vpndetection-io/sdk-r/commit/74b07e3d566382b9a790f72d7d71fc879e36627f))
 - Answer a zoned bogon under the address as you passed it ([`93ebdb2`](https://github.com/vpndetection-io/sdk-r/commit/93ebdb296158d7ed00b80786647fa9bceb991e0c))
 - Answer a reserved address with is_ispproxy and ispproxy ([`e8581ad`](https://github.com/vpndetection-io/sdk-r/commit/e8581ad0ac29ac21d1c5f785c31493da2cfe5cc9))

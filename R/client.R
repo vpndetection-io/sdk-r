@@ -28,6 +28,11 @@ vpndetection_client <- function(api_key = NULL, base_url = NULL, timeout = 30, r
             if (is_bogon(address)) {
                 return(bogon_result(address))
             }
+            # The address is a path of its own on the API, where "myip" answers for the caller, so
+            # text that is no address is never sent.
+            if (!is_address(address)) {
+                refuse(not_an_address)
+            }
             cached <- state$cache$get(address)
             if (!is.null(cached)) {
                 return(cached)
@@ -241,6 +246,10 @@ bogon_result <- function(ip) {
         )
     )
 }
+
+# The API's own words for text it cannot read. The text itself is never in the message, since a
+# visitor may have written it.
+not_an_address <- "not a valid IP address"
 
 check_ip <- function(ip, method) {
     if (!is.character(ip) || length(ip) != 1 || is.na(ip)) {

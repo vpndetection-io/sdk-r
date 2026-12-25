@@ -56,6 +56,48 @@ test_that("is_bogon agrees with every corpus claim", {
     }
 })
 
+test_that("text that is no address is refused, with nothing sent", {
+    section <- corpus()$notAddresses
+    expect_gt(length(section$texts), 0)
+    # Beside the corpus's: a trailing newline, bytes their encoding cannot read, and texts longer
+    # than R can key a cache by, one of them a zoned public address.
+    own <- list("8.8.8.8\n", "::1\xff", "8.8.8.8\xff", strrep("a", 10001),
+        paste0("2606:4700:4700::1111%", strrep("a", 10001)))
+    script(list(status = 200, body = list(ip = "203.0.113.7", is_vpn = FALSE)))
+    client <- test_client(retries = 0)
+    for (text in c(section$texts, own)) {
+        e <- tryCatch(client$lookup(text), error = function(e) e, warning = function(w) w)
+        label <- encodeString(substr(iconv(text, "UTF-8", "ASCII", sub = "byte"), 1, 60), quote = "'")
+        expect_true(inherits(e, "vpndetection_bad_request"), label = paste(label, "refused"))
+        if (!inherits(e, "vpndetection_bad_request")) next
+        expect_identical(e$retryable, section$expect$retryable, label = label)
+        expect_identical(e$status, NA_integer_, label = label)
+        expect_identical(conditionMessage(e), section$expect$message, label = label)
+    }
+    expect_length(served(), section$expect$requests)
+})
+
+test_that("every address the corpus holds is still looked up", {
+    all <- corpus()
+    # The isBogon claims that are false because the text is no address at all, so they are refused.
+    junk <- c("10.0.0.1%eth0", "0x0a.0.0.1", "1e1.0.0.1", " 10.0.0.1", "10.0.0.1\n", "::1:", ":1::2",
+        "10.1", "9009", "1.2.3", "10.0.0.01e0")
+    ips <- unique(c(
+        vapply(all$isBogon, function(case) case$ip, ""),
+        vapply(all$ipv4Mapped, function(case) case$ip, ""),
+        unlist(lapply(all$ipv6Spellings, function(group) group$ips)),
+        vapply(all$lookup, function(case) case$body$ip, "")
+    ))
+    expect_true(all(junk %in% ips))
+    expect_gt(length(ips), 30)
+    script(list(status = 200, body = list(ip = "8.8.8.8", is_vpn = FALSE)))
+    client <- test_client(retries = 0, cache_size = 0)
+    for (ip in ips) {
+        e <- caught(client$lookup(ip))
+        expect_identical(e$kind, if (ip %in% junk) "bad_request", label = encodeString(ip, quote = "'"))
+    }
+})
+
 test_that("a zone is dropped only where it is one, and a lone colon at the end is no address", {
     for (ip in c("fe80::1%eth0", "fe80::1%br-lan", "fe80::1%a\n\033[2J")) {
         expect_true(is_bogon(ip), label = ip)

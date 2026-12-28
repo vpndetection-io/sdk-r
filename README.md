@@ -27,6 +27,8 @@ Start with a free API key, no card needed: create one at [app.vpndetection.io](h
 
 The answer is the API's JSON as a list. A member your plan does not include is absent, never `FALSE`. Reserved and private addresses are answered locally, with `is_bogon` set to `TRUE`, and never sent.
 
+Where your plan answers them, `resproxy` and `mobproxy` say how the address matched, in `match`: `"address"` for the address itself, or, for IPv6 alone, `"block"` for another address in the same home or phone, in which case the rest of that detail describes the whole block.
+
 ## Many addresses
 
 ```r

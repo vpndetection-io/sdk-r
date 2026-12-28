@@ -375,16 +375,29 @@ test_that("a capped answer is handed back as served, alone or in a batch, and ca
     }
 })
 
-test_that("the entitlement hands back the plan's name, and a tier it was not built with, as served", {
-    cases <- Filter(function(case) case$call == "myEntitlement", corpus()$vocabulary$cases)
-    expect_gt(length(cases), 0)
+test_that("a value this client was not built with, a tier or a proxy's match, is handed back as served", {
+    ask <- list(myEntitlement = function(client, case) client$my_entitlement(),
+        lookup = function(client, case) client$lookup(case$target))
+    cases <- Filter(function(case) case$call %in% names(ask), corpus()$vocabulary$cases)
+    expect_setequal(vapply(cases, function(case) case$call, ""), names(ask))
     for (case in cases) {
         script(list(status = 200, body = case$answer))
-        answer <- test_client()$my_entitlement()
+        answer <- ask[[case$call]](test_client(), case)
         for (path in names(case$expect)) {
             value <- answer
             for (step in strsplit(path, ".", fixed = TRUE)[[1]]) value <- value[[step]]
             expect_identical(value, case$expect[[path]], label = paste(case$name, path))
         }
+    }
+})
+
+test_that("a proxy's match that is null or no string fails the lookup", {
+    case <- Filter(function(case) case$name == "proxy-match-unknown", corpus()$vocabulary$cases)[[1]]
+    for (wrong in list(NULL, 7, TRUE, list("block"))) {
+        body <- case$answer
+        body$resproxy["match"] <- list(wrong)
+        script(list(status = 200, body = body))
+        e <- caught(test_client(retries = 0, cache_size = 0)$lookup(case$target))
+        expect_identical(e$kind, "server_error", label = paste("match", deparse(wrong)))
     }
 })

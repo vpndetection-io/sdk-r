@@ -36,7 +36,7 @@ answers <- client$lookup_batch(c("1.1.1.1", "8.8.8.8", "10.0.0.1"))
 answers[["8.8.8.8"]]$is_hosting
 ```
 
-The result is a named list with one entry per distinct address. An address that failed holds its error rather than failing the batch. Batches need a paid plan, and any number of addresses is sent in chunks of 1000.
+The result is a named list with one entry per distinct address. An address that failed holds its error rather than failing the batch. Batches need a paid plan, and any number of addresses is sent in chunks of up to 1000 addresses and 3 MB, so a very long line never fails the others.
 
 ## Your own address and plan
 

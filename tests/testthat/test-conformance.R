@@ -323,6 +323,26 @@ test_that("a blank line, or one longer than R can name, is that entry's error al
     expect_identical(unlist(jsonlite::parse_json(log[[1]]$body)$ips), c("8.8.8.8", "myip", "1.1.1.1"))
 })
 
+# 400 junk lines of 9 KB in the body make one chunk of 1,000 about 3.6 MB; a quote is two bytes there,
+# so counting characters would let those lines through in one request.
+test_that("over-long lines in a batch cost only their own entries", {
+    for (junk_line in c(strrep("x", 9000), strrep("\"", 4500))) {
+        junk <- paste0(seq_len(400), junk_line)
+        valid <- sprintf("9.1.%d.%d", 0:599 %/% 256, 0:599 %% 256)
+        script(list(status = 200, echo = TRUE, limit = 3 * 1024 * 1024,
+            fail = stats::setNames(
+                rep(list(list(status = 400L, error = "not a valid IP address")), 400), junk)))
+        answers <- test_client(retries = 0)$lookup_batch(c(valid[1:300], junk, valid[301:600]))
+        expect_length(answers, 1000)
+        expect_identical(sum(vapply(answers[valid], function(a) identical(a$is_vpn, FALSE), NA)), 600L)
+        # Each line fits a request, so the API judges it.
+        expect_identical(unique(vapply(unname(answers[junk]), function(a) a$status, 1L)), 400L)
+        sizes <- vapply(served(), function(r) nchar(r$body, "bytes"), 1L)
+        expect_true(all(sizes <= 3 * 1024 * 1024))
+        expect_gt(length(sizes), 1)
+    }
+})
+
 test_that("an NA, unreadable bytes or a value that is no string is that entry's error alone", {
     none <- structure(list(), names = character(0))
     client <- test_client(retries = 0, cache_size = 0)

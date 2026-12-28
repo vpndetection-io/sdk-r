@@ -39,6 +39,10 @@ origin_app <- function() {
             return(res$delay(answer$delay))
         }
         req$app$locals$now <- req$app$locals$now - 1
+        # A body past `limit` bytes is refused whole, as the API refuses one past 3 MB.
+        if (!is.null(answer$limit) && length(req$.body) > answer$limit) {
+            answer <- list(status = 413, body = list(error = "request body too large"))
+        }
         res$set_status(as.integer(answer$status))
         for (h in names(answer$headers)) res$set_header(h, answer$headers[[h]])
         if (is.null(answer$headers[["Content-Type"]])) res$set_type("application/json")

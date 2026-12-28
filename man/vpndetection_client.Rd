@@ -33,7 +33,8 @@ is refused as \code{bad_request}, with nothing sent.}
 list, one entry per distinct address, in input order. \code{ips} is a character vector or a list. An
 address that failed holds its \code{vpndetection_error} rather than failing the batch. So does an
 empty string, \code{NA} or a value that is no string, which is not sent; a value that is no string is
-under \code{NA}. Any number of addresses is sent in chunks of 1000.}
+under \code{NA}. Any number of addresses is sent in chunks of up to 1000 addresses and 3 MB, so a
+very long line never fails the others.}
 \item{\code{my_ip(timeout = NULL, retries = NULL)}}{The answer for the address you are calling
 from. Never cached.}
 \item{\code{my_entitlement(timeout = NULL, retries = NULL)}}{What your API key may spend: its

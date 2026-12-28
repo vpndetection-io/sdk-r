@@ -131,6 +131,8 @@ check_count <- function(n, name, method, floor) {
 }
 
 batch_chunk <- 1000
+# The longest body POST /batch reads: a longer one is refused whole, with a 413.
+batch_bytes <- 3 * 1024 * 1024
 
 # One entry per distinct address, in input order, each filled by its position: R can find nothing
 # under an empty name or NA, and an entry that is no string is under NA.
@@ -163,10 +165,8 @@ batch <- function(state, ips, opts) {
         return(results)
     }
     chunks <- split(to_send, ceiling(seq_along(to_send) / batch_chunk))
-    requests <- lapply(chunks, function(chunk) list(
-        path = "/batch",
-        body = jsonlite::toJSON(list(ips = I(chunk)), auto_unbox = TRUE)
-    ))
+    chunks <- unlist(lapply(unname(chunks), within_bytes), recursive = FALSE)
+    requests <- lapply(chunks, function(chunk) list(path = "/batch", body = batch_body(chunk)))
     outcomes <- call_api_many(state, requests, opts$timeout, opts$retries, opts$concurrency,
         read_batch)
     answers <- unlist(lapply(seq_along(chunks), function(i) {
@@ -178,6 +178,20 @@ batch <- function(state, ips, opts) {
     sent <- !is.na(send_for)
     results[sent] <- answers[match(send_for[sent], to_send)]
     results
+}
+
+batch_body <- function(chunk) {
+    jsonlite::toJSON(list(ips = I(chunk)), auto_unbox = TRUE)
+}
+
+# A chunk whose body is too long is halved until each part fits, so over-long lines never take the rest
+# down with them. An entry can_send() passes always fits in a body of its own.
+within_bytes <- function(chunk) {
+    if (length(chunk) == 1 || nchar(batch_body(chunk), "bytes") <= batch_bytes) {
+        return(list(chunk))
+    }
+    half <- seq_len(length(chunk) %/% 2)
+    c(within_bytes(chunk[half]), within_bytes(chunk[-half]))
 }
 
 # The chunk's envelope must hold both maps; an entry inside it that cannot be read is that address's

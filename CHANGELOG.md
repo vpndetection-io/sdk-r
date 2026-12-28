@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.2 - unreleased
+
+### Fixes
+
+- Keep over-long batch lines from failing the addresses sent with them ([`e5819ad`](https://github.com/vpndetection-io/sdk-r/commit/e5819ad3b5d9dc034bf104e4c1f4519ca38b5d82))
+
 ## 1.0.1 - 2026-12-25
 
 ### Fixes

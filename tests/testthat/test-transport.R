@@ -320,3 +320,13 @@ test_that("printing a client shows neither a login in its base URL nor its key",
     expect_output(print(vpndetection_client(base_url = "https://user:pw@proxy.example.test/v1")),
         "<vpndetection_client> https://proxy.example.test/v1 (no API key)", fixed = TRUE)
 })
+
+test_that("a base URL that is no text is refused without a warning that names its login", {
+    url <- "https://user:p\xe9ss@proxy.example.test"
+    Encoding(url) <- "UTF-8"
+    warned <- character(0)
+    e <- withCallingHandlers(caught(vpndetection_client(base_url = url)),
+        warning = function(w) warned <<- c(warned, conditionMessage(w)))
+    expect_s3_class(e, "vpndetection_bad_request")
+    expect_identical(warned, character(0))
+})

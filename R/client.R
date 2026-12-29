@@ -112,6 +112,10 @@ clean_base_url <- function(base_url) {
     if (!is.character(base_url) || length(base_url) != 1 || is.na(base_url) || !nzchar(base_url)) {
         refuse("vpndetection_client: base_url must be one non-empty string")
     }
+    # Asked first: sub() on bytes that are no text warns with the whole string, its login included.
+    if (!validEnc(base_url)) {
+        refuse("vpndetection_client: base_url is not valid text in its encoding")
+    }
     # A password holding a raw /, ? or # ends the host early: https://alice:123/456@host names the host
     # alice and port 123, where the key would go. The rest, its @ too, lands past the host.
     if (grepl("@", sub("^([A-Za-z][A-Za-z0-9+.-]*://)?[^/?#]*", "", base_url), fixed = TRUE)) {

@@ -6,6 +6,7 @@ What each release changed for you, newest first. Each line is a commit's summary
 
 ### Fixes
 
+- Refuse a base URL that is not valid text, without printing its login ([`ccf3fc5`](https://github.com/vpndetection-io/sdk-r/commit/ccf3fc574d71216e8bbc1f105664fe0e8f878947))
 - Printing a client leaves out a login in its base URL ([`ee78ef8`](https://github.com/vpndetection-io/sdk-r/commit/ee78ef89fa12f6dfcfb438de5ec39e9130caf444))
 - Refuse a base URL with an @ past its host, so the key is not sent elsewhere ([`0122349`](https://github.com/vpndetection-io/sdk-r/commit/012234947f155aadc11a02a08dc2b083a6cb7d44))
 - Keep over-long batch lines from failing the addresses sent with them ([`e5819ad`](https://github.com/vpndetection-io/sdk-r/commit/e5819ad3b5d9dc034bf104e4c1f4519ca38b5d82))

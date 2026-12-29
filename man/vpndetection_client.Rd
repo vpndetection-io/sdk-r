@@ -14,7 +14,8 @@ vpndetection_client(api_key = NULL, base_url = NULL, timeout = 30, retries = 2,
 control character is refused.}
 \item{base_url}{The API's address. Defaults to \code{https://api.vpndetection.io}; a trailing
 slash is dropped. An \code{@} past the host is refused, since a password holding a raw \code{/},
-\code{?} or \code{#} leaves one there: write it as \code{\%40}.}
+\code{?} or \code{#} leaves one there: write those as \code{\%2F}, \code{\%3F} and \code{\%23}, and
+an \code{@} in a path as \code{\%40}.}
 \item{timeout}{Seconds each attempt may take, body included. 0 means no bound. A retried call can
 take longer in total.}
 \item{retries}{Attempts after a retryable failure: a 5xx, a transport failure, or a 429 carrying

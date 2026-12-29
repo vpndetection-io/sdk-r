@@ -69,7 +69,8 @@ vpndetection_client <- function(api_key = NULL, base_url = NULL, timeout = 30, r
 
 print.vpndetection_client <- function(x, ...) {
     state <- attr(x, "state")
-    cat("<vpndetection_client> ", state$base_url,
+    # Without the login a base URL may hold.
+    cat("<vpndetection_client> ", sub("^([A-Za-z][A-Za-z0-9+.-]*://)?[^/?#]*@", "\\1", state$base_url),
         if (is.null(state$api_key)) " (no API key)" else " (with an API key)", "\n", sep = "")
     invisible(x)
 }

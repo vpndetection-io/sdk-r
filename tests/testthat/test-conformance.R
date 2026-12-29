@@ -421,3 +421,21 @@ test_that("a proxy's match that is null or no string fails the lookup", {
         expect_identical(e$kind, "server_error", label = paste("match", deparse(wrong)))
     }
 })
+
+test_that("a base URL with an @ past its host is refused, and a whole one builds", {
+    cases <- corpus()$baseUrlLogin
+    # An @ past the host is refused wherever it sits, a later path segment's included.
+    refused <- c(unlist(cases$refused), "https://proxy.example.test/v1/@edge",
+        "alice:123/456@host.test", "https:///alice:123/456@host.test",
+        "https://proxy.example.test/v1?to=@x", "https://user:pw@proxy.example.test/v1#@x")
+    for (url in refused) {
+        e <- caught(vpndetection_client(api_key = "k", base_url = url))
+        expect_s3_class(e, "vpndetection_bad_request")
+        for (part in c("alice", "123", "456", "12/3", "api.vpndetection.io", "edge")) {
+            expect_false(any(grepl(part, conditionMessage(e), fixed = TRUE)), info = url)
+        }
+    }
+    for (url in unlist(cases$accepted)) {
+        expect_s3_class(vpndetection_client(base_url = url), "vpndetection_client")
+    }
+})
